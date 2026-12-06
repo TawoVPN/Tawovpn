@@ -1,1 +1,234 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TawoVPN Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#080d18;
+color:white;
+font-family:Tahoma;
+padding:20px;
+}
+.container{max-width:500px;margin:auto}
+h1{color:#168cff;text-align:center}
+.card{
+background:#111d31;
+padding:20px;
+border-radius:15px;
+margin:20px 0;
+border:1px solid #203957;
+}
+input,textarea{
+width:100%;
+padding:13px;
+margin:8px 0;
+border-radius:9px;
+border:1px solid #29415e;
+background:#080d18;
+color:white;
+}
+button{
+width:100%;
+padding:13px;
+background:#087cff;
+color:white;
+border:0;
+border-radius:9px;
+margin-top:10px;
+font-size:15px;
+}
+.item{
+background:#172942;
+padding:15px;
+margin:10px 0;
+border-radius:10px;
+}
+.delete{background:#d93636}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>👑 TawoVPN Admin</h1>
+
+<div class="card" id="login">
+<h3>ورود مدیر</h3>
+<input id="email" placeholder="ایمیل مدیر">
+<input id="password" type="password" placeholder="رمز عبور">
+<button onclick="login()">ورود</button>
+<p id="message"></p>
+</div>
+
+<div id="panel" class="hidden">
+
+<div class="card">
+<h3>➕ افزودن کانفیگ به فروشگاه</h3>
+<input id="name" placeholder="نام محصول">
+<textarea id="description" placeholder="توضیحات"></textarea>
+<input id="price" type="number" placeholder="قیمت">
+<input id="duration" placeholder="مدت اعتبار">
+<button onclick="addProduct()">ثبت محصول</button>
+</div>
+
+<div class="card">
+<h3>📦 محصولات فروشگاه</h3>
+<div id="products"></div>
+</div>
+
+<div class="card">
+<h3>🧾 سفارش‌های مشتریان</h3>
+<div id="orders"></div>
+</div>
+
+<button onclick="logout()">خروج از مدیریت</button>
+</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+async function login(){
+const {data,error}=await db.auth.signInWithPassword({
+email:document.getElementById("email").value,
+password:document.getElementById("password").value
+});
+
+if(error){
+document.getElementById("message").innerText=error.message;
+return;
+}
+
+const {data:admin,error:adminError}=await db
+.rpc("is_admin");
+
+if(adminError || !admin){
+await db.auth.signOut();
+document.getElementById("message").innerText="دسترسی مدیر ندارید";
+return;
+}
+
+document.getElementById("login").classList.add("hidden");
+document.getElementById("panel").classList.remove("hidden");
+
+loadProducts();
+loadOrders();
+}
+
+async function addProduct(){
+const name=document.getElementById("name").value;
+const description=document.getElementById("description").value;
+const price=Number(document.getElementById("price").value);
+const duration=document.getElementById("duration").value;
+
+if(!name || !price){
+alert("نام و قیمت را وارد کن");
+return;
+}
+
+const {error}=await db.from("products").insert({
+name,description,price,duration
+});
+
+if(error){
+alert(error.message);
+return;
+}
+
+alert("محصول اضافه شد!");
+loadProducts();
+}
+
+async function loadProducts(){
+const {data,error}=await db.from("products")
+.select("*").order("id",{ascending:false});
+
+if(error)return;
+
+document.getElementById("products").innerHTML=
+data.map(p=>`
+<div class="item">
+<b>${escapeHTML(p.name)}</b>
+<p>قیمت: ${p.price}</p>
+<p>${escapeHTML(p.duration||"")}</p>
+<button class="delete" onclick="deleteProduct(${p.id})">
+حذف محصول
+</button>
+</div>
+`).join("");
+}
+
+async function deleteProduct(id){
+if(!confirm("محصول حذف شود؟"))return;
+
+const {error}=await db.from("products")
+.delete().eq("id",id);
+
+if(error){
+alert(error.message);
+return;
+}
+loadProducts();
+}
+
+async function loadOrders(){
+const {data,error}=await db.from("orders")
+.select("*").order("id",{ascending:false});
+
+if(error){
+document.getElementById("orders").innerText=error.message;
+return;
+}
+
+document.getElementById("orders").innerHTML=
+data.map(o=>`
+<div class="item">
+سفارش #${o.id}
+<p>شناسه تلگرام: ${escapeHTML(o.telegram_id)}</p>
+<p>وضعیت: ${escapeHTML(o.status)}</p>
+<button onclick="updateOrder(${o.id})">
+تأیید سفارش
+</button>
+</div>
+`).join("") || "هنوز سفارشی ثبت نشده است.";
+}
+
+async function updateOrder(id){
+const {error}=await db.from("orders")
+.update({status:"approved"}).eq("id",id);
+
+if(error){
+alert(error.message);
+return;
+}
+loadOrders();
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+async function logout(){
+await db.auth.signOut();
+location.reload();
+}
+</script>
+</body>
+</html>
