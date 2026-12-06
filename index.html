@@ -1,1 +1,123 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TawoVPN</title>
 
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #080d18;
+    color: white;
+    font-family: Tahoma, sans-serif;
+}
+
+header {
+    text-align: center;
+    padding: 35px 15px;
+    background: #101a2d;
+    border-bottom: 2px solid #087cff;
+}
+
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+    color: #168cff;
+}
+
+header p {
+    color: #a9bad0;
+}
+
+.container {
+    padding: 20px;
+    max-width: 500px;
+    margin: auto;
+}
+
+.title {
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: #111d31;
+    border: 1px solid #203957;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.card h3 {
+    color: #168cff;
+}
+
+.price {
+    color: #36a0ff;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    background: #087cff;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 16px;
+    margin-top: 12px;
+}
+
+footer {
+    text-align: center;
+    color: #71849e;
+    padding: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">👑 TawoVPN</div>
+    <p>فروشگاه اختصاصی کانفیگ</p>
+</header>
+
+<div class="container">
+
+    <h2 class="title">🛒 فروشگاه کانفیگ</h2>
+
+    <div class="card">
+        <h3>کانفیگ شماره ۱</h3>
+        <p>مناسب استفاده روزمره</p>
+        <div class="price">قیمت: ۱۰۰ هزار تومان</div>
+        <button onclick="order()">ثبت سفارش</button>
+    </div>
+
+    <div class="card">
+        <h3>کانفیگ شماره ۲</h3>
+        <p>پلن پیشنهادی فروشگاه</p>
+        <div class="price">قیمت: ۱۵۰ هزار تومان</div>
+        <button onclick="order()">ثبت سفارش</button>
+    </div>
+
+</div>
+
+<footer>
+    TawoVPN 👑 | تمامی حقوق محفوظ است
+</footer>
+
+<script>
+function order() {
+    alert("برای ثبت سفارش با پشتیبانی ارتباط بگیرید.");
+}
+</script>
+
+</body>
+</html>
