@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TawoVPN Admin</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box}
+
 body{
 margin:0;
 background:#080d18;
@@ -15,8 +17,17 @@ color:white;
 font-family:Tahoma;
 padding:20px;
 }
-.container{max-width:500px;margin:auto}
-h1{color:#168cff;text-align:center}
+
+.container{
+max-width:480px;
+margin:auto;
+}
+
+h1{
+text-align:center;
+color:#168cff;
+}
+
 .card{
 background:#111d31;
 padding:20px;
@@ -24,124 +35,201 @@ border-radius:15px;
 margin:20px 0;
 border:1px solid #203957;
 }
+
 input,textarea{
 width:100%;
-padding:13px;
+padding:14px;
 margin:8px 0;
 border-radius:9px;
 border:1px solid #29415e;
 background:#080d18;
 color:white;
 }
+
 button{
 width:100%;
-padding:13px;
+padding:14px;
 background:#087cff;
 color:white;
 border:0;
 border-radius:9px;
-margin-top:10px;
-font-size:15px;
+margin-top:12px;
+font-size:16px;
 }
+
+button:active{
+background:#0055bb;
+}
+
+.hidden{display:none}
+
 .item{
 background:#172942;
 padding:15px;
-margin:10px 0;
+margin:12px 0;
 border-radius:10px;
 }
-.delete{background:#d93636}
-.hidden{display:none}
+
+.delete{
+background:#d93636;
+}
+
+#message{
+color:#36a0ff;
+text-align:center;
+}
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
-<h1>👑 TawoVPN Admin</h1>
+<h1>👑 TawoVPN</h1>
+<p style="text-align:center">پنل مدیریت فروشگاه</p>
 
 <div class="card" id="login">
+
 <h3>ورود مدیر</h3>
-<input id="email" placeholder="ایمیل مدیر">
+
+<input id="email" type="email" placeholder="ایمیل">
 <input id="password" type="password" placeholder="رمز عبور">
-<button onclick="login()">ورود</button>
+
+<button id="loginBtn">ورود به پنل</button>
+
 <p id="message"></p>
+
 </div>
 
 <div id="panel" class="hidden">
 
 <div class="card">
-<h3>➕ افزودن کانفیگ به فروشگاه</h3>
-<input id="name" placeholder="نام محصول">
+<h3>➕ افزودن کانفیگ</h3>
+
+<input id="name" placeholder="نام کانفیگ">
+
 <textarea id="description" placeholder="توضیحات"></textarea>
-<input id="price" type="number" placeholder="قیمت">
+
+<input id="price" type="number" placeholder="قیمت به تومان">
+
 <input id="duration" placeholder="مدت اعتبار">
-<button onclick="addProduct()">ثبت محصول</button>
+
+<button id="addBtn">ثبت محصول</button>
+
 </div>
 
 <div class="card">
-<h3>📦 محصولات فروشگاه</h3>
+<h3>📦 محصولات</h3>
 <div id="products"></div>
 </div>
 
 <div class="card">
-<h3>🧾 سفارش‌های مشتریان</h3>
+<h3>🧾 سفارش‌ها</h3>
 <div id="orders"></div>
 </div>
 
-<button onclick="logout()">خروج از مدیریت</button>
-</div>
+<button id="logoutBtn">خروج</button>
 
+</div>
 </div>
 
 <script>
 const SUPABASE_URL = "YOUR_SUPABASE_URL";
-const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
 
-const db = window.supabase.createClient(
+const message = document.getElementById("message");
+
+let db = null;
+
+document.getElementById("loginBtn").onclick = login;
+document.getElementById("addBtn").onclick = addProduct;
+document.getElementById("logoutBtn").onclick = logout;
+
+function setup(){
+
+if(
+SUPABASE_URL.includes("YOUR_") ||
+SUPABASE_KEY.includes("YOUR_")
+){
+message.innerText = "ابتدا اتصال Supabase باید تنظیم شود.";
+return false;
+}
+
+if(!window.supabase){
+message.innerText = "خطا در بارگذاری کتابخانه.";
+return false;
+}
+
+db = window.supabase.createClient(
 SUPABASE_URL,
 SUPABASE_KEY
 );
 
-async function login(){
-const {data,error}=await db.auth.signInWithPassword({
-email:document.getElementById("email").value,
-password:document.getElementById("password").value
-});
+return true;
+}
 
-if(error){
-document.getElementById("message").innerText=error.message;
+async function login(){
+
+message.innerText = "در حال بررسی...";
+
+try{
+
+if(!db && !setup()) return;
+
+const email = document.getElementById("email").value;
+const password = document.getElementById("password").value;
+
+if(!email || !password){
+message.innerText = "ایمیل و رمز را وارد کن.";
 return;
 }
 
-const {data:admin,error:adminError}=await db
-.rpc("is_admin");
+const {error} = await db.auth.signInWithPassword({
+email,
+password
+});
 
-if(adminError || !admin){
+if(error){
+message.innerText = error.message;
+return;
+}
+
+const {data,error:adminError} = await db.rpc("is_admin");
+
+if(adminError || data !== true){
 await db.auth.signOut();
-document.getElementById("message").innerText="دسترسی مدیر ندارید";
+message.innerText = "دسترسی مدیریت ندارید.";
 return;
 }
 
 document.getElementById("login").classList.add("hidden");
 document.getElementById("panel").classList.remove("hidden");
 
-loadProducts();
-loadOrders();
+await loadProducts();
+await loadOrders();
+
+}catch(e){
+message.innerText = "خطا: " + e.message;
+}
 }
 
 async function addProduct(){
-const name=document.getElementById("name").value;
-const description=document.getElementById("description").value;
-const price=Number(document.getElementById("price").value);
-const duration=document.getElementById("duration").value;
 
-if(!name || !price){
-alert("نام و قیمت را وارد کن");
+const name = document.getElementById("name").value;
+const description = document.getElementById("description").value;
+const price = Number(document.getElementById("price").value);
+const duration = document.getElementById("duration").value;
+
+if(!name || price <= 0){
+alert("نام و قیمت معتبر وارد کن.");
 return;
 }
 
-const {error}=await db.from("products").insert({
-name,description,price,duration
+const {error} = await db.from("products").insert({
+name,
+description,
+price,
+duration
 });
 
 if(error){
@@ -149,86 +237,90 @@ alert(error.message);
 return;
 }
 
-alert("محصول اضافه شد!");
-loadProducts();
+alert("محصول ثبت شد!");
+
+await loadProducts();
 }
 
 async function loadProducts(){
-const {data,error}=await db.from("products")
-.select("*").order("id",{ascending:false});
 
-if(error)return;
+const {data,error} = await db
+.from("products")
+.select("*")
+.order("id",{ascending:false});
 
-document.getElementById("products").innerHTML=
+if(error){
+document.getElementById("products").innerText = error.message;
+return;
+}
+
+document.getElementById("products").innerHTML =
 data.map(p=>`
 <div class="item">
 <b>${escapeHTML(p.name)}</b>
-<p>قیمت: ${p.price}</p>
-<p>${escapeHTML(p.duration||"")}</p>
+<p>قیمت: ${p.price} تومان</p>
+<p>${escapeHTML(p.duration)}</p>
 <button class="delete" onclick="deleteProduct(${p.id})">
 حذف محصول
 </button>
 </div>
-`).join("");
+`).join("") || "محصولی وجود ندارد.";
 }
 
 async function deleteProduct(id){
-if(!confirm("محصول حذف شود؟"))return;
 
-const {error}=await db.from("products")
-.delete().eq("id",id);
+if(!confirm("محصول حذف شود؟")) return;
+
+const {error} = await db
+.from("products")
+.update({is_active:false})
+.eq("id",id);
 
 if(error){
 alert(error.message);
 return;
 }
-loadProducts();
+
+await loadProducts();
 }
 
 async function loadOrders(){
-const {data,error}=await db.from("orders")
-.select("*").order("id",{ascending:false});
+
+const {data,error} = await db
+.from("orders")
+.select("*")
+.order("id",{ascending:false});
 
 if(error){
-document.getElementById("orders").innerText=error.message;
+document.getElementById("orders").innerText = error.message;
 return;
 }
 
-document.getElementById("orders").innerHTML=
+document.getElementById("orders").innerHTML =
 data.map(o=>`
 <div class="item">
-سفارش #${o.id}
-<p>شناسه تلگرام: ${escapeHTML(o.telegram_id)}</p>
+سفارش شماره ${o.id}
+<p>تلگرام: ${escapeHTML(o.telegram_id)}</p>
 <p>وضعیت: ${escapeHTML(o.status)}</p>
-<button onclick="updateOrder(${o.id})">
-تأیید سفارش
-</button>
 </div>
-`).join("") || "هنوز سفارشی ثبت نشده است.";
-}
-
-async function updateOrder(id){
-const {error}=await db.from("orders")
-.update({status:"approved"}).eq("id",id);
-
-if(error){
-alert(error.message);
-return;
-}
-loadOrders();
-}
-
-function escapeHTML(value){
-return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",
-'"':"&quot;","'":"&#39;"
-}[c]));
+`).join("") || "سفارشی ثبت نشده است.";
 }
 
 async function logout(){
 await db.auth.signOut();
 location.reload();
 }
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
 </script>
+
 </body>
 </html>
